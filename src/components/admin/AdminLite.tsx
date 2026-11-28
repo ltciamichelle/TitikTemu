@@ -1237,49 +1237,56 @@ export default function AdminLite() {
             </button>
 
             {exportMenuOpen && (
-              <div className="absolute right-0 top-10 z-40 w-60 rounded-card border border-[#DCE7E2] bg-white p-1.5 text-ink shadow-soft">
-                <button
-                  type="button"
-                  onClick={handleExportBundle}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold hover:bg-mint/40"
-                >
-                  <Package size={14} className="text-primary" />
-                  <span>Combined bundle (.json)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportBuildings}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
-                >
-                  <FileJson size={14} className="text-muted" />
-                  <span>buildings.geojson</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportPaths}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
-                >
-                  <FileJson size={14} className="text-muted" />
-                  <span>paths.json</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportInfo}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
-                >
-                  <FileJson size={14} className="text-muted" />
-                  <span>buildingInfo.json</span>
-                </button>
-                <div className="my-1 border-t border-[#EEF1F0]" />
-                <button
-                  type="button"
-                  onClick={handleExportReport}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
-                >
-                  <FileText size={14} className="text-muted" />
-                  <span>Export report (.md)</span>
-                </button>
-              </div>
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setExportMenuOpen(false)}
+                  aria-hidden="true"
+                />
+                <div className="absolute right-0 top-10 z-40 w-60 max-w-[calc(100vw-24px)] rounded-card border border-[#DCE7E2] bg-white p-1.5 text-ink shadow-soft">
+                  <button
+                    type="button"
+                    onClick={handleExportBundle}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold hover:bg-mint/40"
+                  >
+                    <Package size={14} className="text-primary" />
+                    <span>Combined bundle (.json)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportBuildings}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
+                  >
+                    <FileJson size={14} className="text-muted" />
+                    <span>buildings.geojson</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportPaths}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
+                  >
+                    <FileJson size={14} className="text-muted" />
+                    <span>paths.json</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportInfo}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
+                  >
+                    <FileJson size={14} className="text-muted" />
+                    <span>buildingInfo.json</span>
+                  </button>
+                  <div className="my-1 border-t border-[#EEF1F0]" />
+                  <button
+                    type="button"
+                    onClick={handleExportReport}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
+                  >
+                    <FileText size={14} className="text-muted" />
+                    <span>Export report (.md)</span>
+                  </button>
+                </div>
+              </>
             )}
           </div>
 
@@ -1366,8 +1373,8 @@ export default function AdminLite() {
             </div>
           </div>
 
-          {/* Visibility Toggles */}
-          <div className="flex items-center gap-2 border-t border-[#EEF1F0] pt-2 lg:flex-col lg:items-stretch">
+          {/* Visibility Toggles + Mobile Building Quick Picker */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF1F0] pt-2 lg:flex-col lg:items-stretch">
             <p className="hidden items-center gap-1 px-1 text-[11px] font-bold uppercase tracking-wider text-muted lg:flex">
               <Layers size={12} /> Layers
             </p>
@@ -1379,7 +1386,7 @@ export default function AdminLite() {
                   onClick={() =>
                     setVisibility((v) => ({ ...v, [key]: !v[key] }))
                   }
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize transition-colors ${
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold capitalize transition-colors ${
                     visibility[key]
                       ? 'bg-mint text-[#156A4D]'
                       : 'bg-[#EEF1F0] text-muted'
@@ -1389,6 +1396,27 @@ export default function AdminLite() {
                 </button>
               ))}
             </div>
+            <select
+              aria-label="Jump to building"
+              value={selection?.type === 'building' ? selection.id : ''}
+              onChange={(e) => {
+                const id = e.target.value;
+                if (!id) return;
+                const b = buildings.find((x) => x.id === id);
+                setSelection({ type: 'building', id });
+                setActiveFloor('1');
+                setInspectorTab('inspect');
+                if (b) focusCoord(b.centroid);
+              }}
+              className="min-h-[32px] rounded-full bg-[#F4F8F6] px-2.5 text-[11px] font-bold text-ink lg:hidden"
+            >
+              <option value="">Jump to building…</option>
+              {buildings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Buildings Quick List (desktop) */}

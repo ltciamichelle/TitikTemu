@@ -309,18 +309,17 @@ export function Layout() {
         </div>
       )}
 
-      {/* Mobile (<768px): Left-side floating vertical floor picker in Overview 3D (keeps right side clear for MapControls) */}
+      {/* Mobile (<768px): Left-side floating vertical floor picker in BOTH 2D and Overview 3D */}
       {isMobile &&
         activeTab === 'map' &&
-        isOverview3D &&
-        selectedBuilding &&
-        routeStatus === 'idle' && (
+        !isNav3D &&
+        selectedBuilding && (
           <div className="pointer-events-none absolute left-3 top-[132px] z-10">
             <VerticalFloorControl building={selectedBuilding} />
           </div>
         )}
 
-      {/* Right-side MapControls, 3D floor picker / Top view / Re-center, 2D/3D toggle, Attribution */}
+      {/* Right-side MapControls, floor picker / Top view / Re-center, 2D/3D toggle, Attribution */}
       {(!isMobile || activeTab === 'map') && (
         <div
           className={`pointer-events-none absolute right-3 z-10 flex flex-col items-end gap-2 transition-all duration-200 md:right-4 md:gap-2.5 ${
@@ -333,8 +332,8 @@ export function Layout() {
               : 'bottom-4'
           }`}
         >
-          {/* Floating vertical floor control on Desktop/Tablet in Overview 3D */}
-          {!isMobile && isOverview3D && selectedBuilding && routeStatus === 'idle' && (
+          {/* Floating vertical floor control on Desktop/Tablet in BOTH 2D and Overview 3D */}
+          {!isMobile && !isNav3D && selectedBuilding && (
             <VerticalFloorControl building={selectedBuilding} />
           )}
 

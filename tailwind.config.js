@@ -4,14 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        mint: 'var(--color-mint)',
-        primary: 'var(--color-primary)',
-        accent: 'var(--color-accent)',
-        'main-road': 'var(--color-main-road)',
-        'map-base': 'var(--color-map-base)',
-        building: 'var(--color-building)',
-        ink: 'var(--color-text)',
-        muted: 'var(--color-muted)',
+        mint: '#C5F1E1',
+        primary: '#2ED39A',
+        accent: '#FF8A3D',
+        'main-road': '#FFC93C',
+        'map-base': '#EEF1F0',
+        building: '#E1E5E4',
+        ink: '#1E2A3A',
+        muted: '#5D6B7A',
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
