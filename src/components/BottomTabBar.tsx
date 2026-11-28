@@ -23,6 +23,7 @@ export function BottomTabBar() {
           <button
             key={id}
             type="button"
+            data-tour={id === 'friends' ? 'friends-tab' : undefined}
             onClick={() => setTab(id)}
             aria-current={isActive ? 'page' : undefined}
             className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[22px] px-4 py-2.5 text-sm transition-colors ${

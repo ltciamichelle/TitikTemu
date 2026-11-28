@@ -58,51 +58,51 @@ function SplashVisual({
   if (slide === 'splash1') {
     return (
       <div
-        className={`relative mx-auto flex h-[232px] w-[248px] items-center justify-center ${scaleClass}`}
+        className={`relative mx-auto flex h-[244px] w-[264px] items-center justify-center ${scaleClass}`}
       >
-        <div className="absolute h-[214px] w-[214px] rounded-full bg-white/55 lg:bg-white/65" />
+        <div className="absolute h-[218px] w-[218px] rounded-full bg-white/55 lg:bg-white/65" />
         <div className="absolute h-[176px] w-[144px] -rotate-12 rounded-[26px] bg-[#E8F5C8]/85 shadow-soft-sm" />
         <div className="absolute h-[176px] w-[144px] rotate-12 rounded-[26px] bg-[#DCE4FA]/85 shadow-soft-sm" />
 
-        <div className="relative z-10 flex h-[188px] w-[158px] flex-col justify-between overflow-hidden rounded-[26px] bg-gradient-to-br from-[#D7F7EA] via-[#EFFAF5] to-[#FFE8D6] p-3.5 shadow-soft">
+        <div className="relative z-10 flex h-[196px] w-[166px] flex-col justify-between overflow-hidden rounded-[26px] bg-gradient-to-br from-[#D7F7EA] via-[#EFFAF5] to-[#FFE8D6] p-3.5 shadow-soft">
           <div className="flex items-center justify-between">
             <img
               src="/logo.png"
               alt="TitikTemu"
-              className="h-9 w-9 object-contain"
+              className="h-8 w-8 object-contain"
             />
-            <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-[#156A4D]">
+            <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#156A4D] shadow-soft-sm">
               6 Buildings
             </span>
           </div>
 
-          <div className="my-auto grid grid-cols-3 gap-1.5 py-2">
+          <div className="my-1.5 grid grid-cols-3 gap-1.5">
             {['I', 'M', 'P', 'J&L', 'K', 'R'].map((code) => (
               <span
                 key={code}
-                className="flex h-9 items-center justify-center rounded-xl bg-white/90 text-xs font-bold text-ink shadow-soft-sm"
+                className="flex h-9 items-center justify-center rounded-xl bg-white/95 text-xs font-bold text-ink shadow-soft-sm"
               >
                 {code}
               </span>
             ))}
           </div>
 
-          <div className="flex items-center justify-between rounded-2xl bg-ink/85 px-2.5 py-1.5 text-white backdrop-blur-sm">
+          <div className="flex items-center justify-between rounded-2xl bg-[#1E2A3A] px-2.5 py-1.5 text-white shadow-soft-sm">
             <div className="leading-tight">
-              <p className="text-[11px] font-bold">TitikTemu</p>
-              <p className="text-[9px] text-white/75">UNTAR Kampus 1</p>
+              <p className="text-[11px] font-bold text-white">TitikTemu</p>
+              <p className="text-[9px] text-white/80">UNTAR Kampus 1</p>
             </div>
-            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-ink">
+            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#1E2A3A]">
               Map
             </span>
           </div>
         </div>
 
-        <span className="absolute right-4 top-5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white shadow-soft-sm">
-          <Compass size={14} strokeWidth={2.2} />
+        <span className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-primary text-white shadow-soft-sm">
+          <Compass size={15} strokeWidth={2.2} />
         </span>
-        <span className="absolute bottom-1 flex h-7 w-7 items-center justify-center rounded-full bg-accent text-white shadow-soft-sm">
-          <MapPin size={14} strokeWidth={2.2} />
+        <span className="absolute bottom-1 left-5 z-20 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-accent text-white shadow-soft-sm">
+          <MapPin size={15} strokeWidth={2.2} />
         </span>
       </div>
     );
@@ -111,13 +111,13 @@ function SplashVisual({
   if (slide === 'splash2') {
     return (
       <div
-        className={`relative mx-auto flex h-[232px] w-[248px] items-center justify-center ${scaleClass}`}
+        className={`relative mx-auto flex h-[244px] w-[264px] items-center justify-center ${scaleClass}`}
       >
-        <div className="absolute h-[214px] w-[214px] rounded-full bg-white/55 lg:bg-white/65" />
+        <div className="absolute h-[218px] w-[218px] rounded-full bg-white/55 lg:bg-white/65" />
         <div className="absolute h-[176px] w-[144px] -rotate-12 rounded-[26px] bg-[#FCE7C8]/85 shadow-soft-sm" />
         <div className="absolute h-[176px] w-[144px] rotate-12 rounded-[26px] bg-[#F5D6EA]/85 shadow-soft-sm" />
 
-        <div className="relative z-10 flex h-[188px] w-[158px] flex-col justify-between overflow-hidden rounded-[26px] bg-white p-3 shadow-soft">
+        <div className="relative z-10 flex h-[196px] w-[166px] flex-col justify-between overflow-hidden rounded-[26px] bg-white p-3 shadow-soft">
           <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-2xl bg-[#EFF3EC] p-2.5">
             <div className="flex items-center justify-between">
               <span className="rounded-lg bg-[#DCE6F0] px-2 py-1 text-[10px] font-bold text-ink">
@@ -161,20 +161,20 @@ function SplashVisual({
             </div>
           </div>
 
-          <div className="mt-2 rounded-2xl bg-gradient-to-r from-[#2ED39A] to-[#3B82F6] px-2.5 py-2 text-white">
-            <p className="flex items-center gap-1 text-[10px] font-bold">
+          <div className="mt-2 rounded-2xl bg-gradient-to-r from-[#1FA87A] to-[#2563EB] px-2.5 py-2 text-white">
+            <p className="flex items-center gap-1 text-[10px] font-bold text-white">
               <Building2 size={11} strokeWidth={2.2} />
               Gedung M, L1–L8
             </p>
-            <p className="text-[9px] text-white/85">81 m • 2 min walk</p>
+            <p className="text-[9px] text-white/90">81 m • 2 min walk</p>
           </div>
         </div>
 
-        <span className="absolute right-4 top-6 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white shadow-soft-sm">
-          <Footprints size={14} strokeWidth={2.2} />
+        <span className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-primary text-white shadow-soft-sm">
+          <Footprints size={15} strokeWidth={2.2} />
         </span>
-        <span className="absolute bottom-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#3B82F6] text-white shadow-soft-sm">
-          <Building2 size={14} strokeWidth={2.2} />
+        <span className="absolute bottom-1 left-5 z-20 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#3B82F6] text-white shadow-soft-sm">
+          <Building2 size={15} strokeWidth={2.2} />
         </span>
       </div>
     );
@@ -182,9 +182,9 @@ function SplashVisual({
 
   return (
     <div
-      className={`relative mx-auto flex h-[232px] w-[248px] items-center justify-center ${scaleClass}`}
+      className={`relative mx-auto flex h-[244px] w-[264px] items-center justify-center ${scaleClass}`}
     >
-      <div className="absolute h-[214px] w-[214px] rounded-full border border-primary/20 bg-white/45" />
+      <div className="absolute h-[218px] w-[218px] rounded-full border border-primary/20 bg-white/45" />
       <div className="absolute h-[146px] w-[146px] rounded-full border border-primary/25 bg-white/65" />
 
       <div className="relative z-10 flex h-[86px] w-[86px] items-center justify-center rounded-full border-4 border-white bg-white shadow-soft">
@@ -196,35 +196,35 @@ function SplashVisual({
       </div>
 
       <span
-        className="absolute left-5 top-8 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white text-sm font-bold text-white shadow-soft-sm"
+        className="absolute left-6 top-8 z-20 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white text-sm font-bold text-white shadow-soft-sm"
         style={{ backgroundColor: '#FF8A3D' }}
       >
         N
       </span>
       <span
-        className="absolute right-5 top-8 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white text-sm font-bold text-white shadow-soft-sm"
+        className="absolute right-6 top-8 z-20 flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white text-sm font-bold text-white shadow-soft-sm"
         style={{ backgroundColor: '#3B82F6' }}
       >
         B
       </span>
       <span
-        className="absolute bottom-8 left-7 flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-white text-xs font-bold text-white shadow-soft-sm"
+        className="absolute bottom-8 left-8 z-20 flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-white text-xs font-bold text-white shadow-soft-sm"
         style={{ backgroundColor: '#8B5CF6' }}
       >
         R
       </span>
       <span
-        className="absolute bottom-8 right-7 flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-white text-xs font-bold text-white shadow-soft-sm"
+        className="absolute bottom-8 right-8 z-20 flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-white text-xs font-bold text-white shadow-soft-sm"
         style={{ backgroundColor: '#EC4899' }}
       >
         D
       </span>
 
-      <span className="absolute top-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white shadow-soft-sm">
-        <Sparkles size={13} strokeWidth={2.2} />
+      <span className="absolute top-1 z-20 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-primary text-white shadow-soft-sm">
+        <Sparkles size={14} strokeWidth={2.2} />
       </span>
-      <span className="absolute bottom-1 flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white shadow-soft-sm">
-        <Users size={13} strokeWidth={2.2} />
+      <span className="absolute bottom-1 z-20 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#1E2A3A] text-white shadow-soft-sm">
+        <Users size={14} strokeWidth={2.2} />
       </span>
     </div>
   );
@@ -320,7 +320,7 @@ export function OnboardingFlow() {
         <div className="my-auto flex flex-col items-center py-6 text-center">
           <SplashVisual slide={activeSlide} large />
 
-          <div className="mt-10 max-w-[460px]">
+          <div className="mt-14 max-w-[460px] xl:mt-16">
             <h2 className="text-2xl font-bold tracking-tight text-ink xl:text-3xl">
               {activeSlideObj.title}
             </h2>
@@ -437,22 +437,33 @@ export function OnboardingFlow() {
               </p>
 
               {import.meta.env.VITE_ENABLE_ADMIN === 'true' && (
-                <a
-                  href="#/admin"
-                  className="mt-4 flex w-full items-center justify-between gap-2 rounded-button border border-[#F3E2C7] bg-[#FFFBF2] px-3.5 py-2.5 text-xs transition-colors hover:bg-[#FEF3C7]"
-                >
-                  <span className="flex items-center gap-2 font-bold text-ink">
-                    <ShieldAlert
-                      size={15}
-                      strokeWidth={2}
-                      className="shrink-0 text-[#B45309]"
-                    />
-                    <span>University Staff Login (Map Editor)</span>
-                  </span>
-                  <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#92400E]">
-                    Staff Only
-                  </span>
-                </a>
+                <div className="mt-4 w-full">
+                  <a
+                    href="#/admin"
+                    className="flex w-full items-center justify-between gap-2 rounded-button border border-[#F3E2C7] bg-[#FFFBF2] px-3.5 py-2.5 text-xs transition-colors hover:bg-[#FEF3C7]"
+                  >
+                    <span className="flex items-center gap-2 font-bold text-ink">
+                      <ShieldAlert
+                        size={15}
+                        strokeWidth={2}
+                        className="shrink-0 text-[#B45309]"
+                      />
+                      <span>University Staff Login (Map Editor)</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1">
+                      <span className="rounded-full bg-[#E2E8F0] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#334155]">
+                        For Demo Only
+                      </span>
+                      <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#92400E]">
+                        Staff Only
+                      </span>
+                    </span>
+                  </a>
+                  <p className="mt-1 text-center text-[10px] font-medium text-muted lg:text-left">
+                    Shown here for demo &amp; judge access only (separate staff
+                    portal in production).
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -748,22 +759,33 @@ export function OnboardingFlow() {
               </p>
 
               {import.meta.env.VITE_ENABLE_ADMIN === 'true' && (
-                <a
-                  href="#/admin"
-                  className="mt-4 flex w-full items-center justify-between gap-2 rounded-button border border-[#F3E2C7] bg-[#FFFBF2] px-3.5 py-2.5 text-xs transition-colors hover:bg-[#FEF3C7]"
-                >
-                  <span className="flex items-center gap-2 font-bold text-ink">
-                    <ShieldAlert
-                      size={15}
-                      strokeWidth={2}
-                      className="shrink-0 text-[#B45309]"
-                    />
-                    <span>University Staff Login (Map Editor)</span>
-                  </span>
-                  <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#92400E]">
-                    Staff Only
-                  </span>
-                </a>
+                <div className="mt-4 w-full">
+                  <a
+                    href="#/admin"
+                    className="flex w-full items-center justify-between gap-2 rounded-button border border-[#F3E2C7] bg-[#FFFBF2] px-3.5 py-2.5 text-xs transition-colors hover:bg-[#FEF3C7]"
+                  >
+                    <span className="flex items-center gap-2 font-bold text-ink">
+                      <ShieldAlert
+                        size={15}
+                        strokeWidth={2}
+                        className="shrink-0 text-[#B45309]"
+                      />
+                      <span>University Staff Login (Map Editor)</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1">
+                      <span className="rounded-full bg-[#E2E8F0] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#334155]">
+                        For Demo Only
+                      </span>
+                      <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#92400E]">
+                        Staff Only
+                      </span>
+                    </span>
+                  </a>
+                  <p className="mt-1 text-center text-[10px] font-medium text-muted lg:text-left">
+                    Shown here for demo &amp; judge access only (separate staff
+                    portal in production).
+                  </p>
+                </div>
               )}
             </div>
           </div>

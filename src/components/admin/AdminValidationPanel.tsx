@@ -1,8 +1,6 @@
 import {
-  AlertCircle,
   AlertTriangle,
   ArrowUpRight,
-  CheckCircle2,
   GitBranch,
   Route,
   Wrench,
@@ -31,53 +29,6 @@ export function AdminValidationPanel({
 }: AdminValidationPanelProps) {
   return (
     <div className="flex flex-col gap-5">
-      {/* Errors (block export) */}
-      <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B91C1C]">
-            <AlertCircle size={14} strokeWidth={2} />
-            Errors ({validation.errors.length}) — blocks export
-          </h3>
-        </div>
-        {validation.errors.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-button bg-mint/50 px-3 py-2.5 text-xs font-semibold text-[#156A4D]">
-            <CheckCircle2 size={15} strokeWidth={2} />
-            <span>No blocking errors. Ready to export.</span>
-          </div>
-        ) : (
-          <ul className="flex flex-col gap-1.5">
-            {validation.errors.map((err) => (
-              <li
-                key={err.id}
-                className="flex flex-col gap-2 rounded-button bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]"
-              >
-                <span className="font-medium leading-relaxed">{err.message}</span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onGoToIssue(err)}
-                    className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#991B1B] shadow-sm hover:bg-[#FEE2E2]"
-                  >
-                    Go to
-                    <ArrowUpRight size={12} strokeWidth={2} />
-                  </button>
-                  {err.quickFix && onQuickFix && (
-                    <button
-                      type="button"
-                      onClick={() => onQuickFix(err)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#B91C1C] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-[#991B1B]"
-                    >
-                      <Wrench size={11} strokeWidth={2} />
-                      {err.quickFix.label}
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       {/* Warnings (allow export) */}
       <section>
         <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#9A5B13]">

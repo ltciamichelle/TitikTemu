@@ -897,7 +897,6 @@ export default function AdminLite() {
   }
 
   function handleExportBuildings() {
-    if (validation.hasErrors) return;
     downloadTextFile(
       'buildings.geojson',
       serializeBuildingsGeoJSON(
@@ -910,7 +909,6 @@ export default function AdminLite() {
   }
 
   function handleExportPaths() {
-    if (validation.hasErrors) return;
     downloadTextFile(
       'paths.json',
       serializePathsJSON(
@@ -923,7 +921,6 @@ export default function AdminLite() {
   }
 
   function handleExportInfo() {
-    if (validation.hasErrors) return;
     downloadTextFile(
       'buildingInfo.json',
       serializeBuildingInfo(
@@ -936,7 +933,6 @@ export default function AdminLite() {
   }
 
   function handleExportBundle() {
-    if (validation.hasErrors) return;
     const bundle = {
       _meta: {
         format: 'titiktemu-map-bundle',
@@ -1233,11 +1229,7 @@ export default function AdminLite() {
             <button
               type="button"
               onClick={() => setExportMenuOpen((v) => !v)}
-              className={`inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 text-xs font-bold transition-colors ${
-                validation.hasErrors
-                  ? 'bg-[#EF4444]/25 text-[#FCA5A5]'
-                  : 'bg-primary text-ink hover:bg-[#25be89]'
-              }`}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-primary px-3 text-xs font-bold text-ink transition-colors hover:bg-[#25be89]"
             >
               <Download size={13} />
               <span>Export</span>
@@ -1246,44 +1238,34 @@ export default function AdminLite() {
 
             {exportMenuOpen && (
               <div className="absolute right-0 top-10 z-40 w-60 rounded-card border border-[#DCE7E2] bg-white p-1.5 text-ink shadow-soft">
-                {validation.hasErrors && (
-                  <p className="mb-1 rounded-xl bg-[#FEF2F2] px-2.5 py-1.5 text-[11px] font-semibold text-[#991B1B]">
-                    Fix {validation.errors.length} error(s) before exporting data
-                    files.
-                  </p>
-                )}
                 <button
                   type="button"
-                  disabled={validation.hasErrors}
                   onClick={handleExportBundle}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold hover:bg-mint/40 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold hover:bg-mint/40"
                 >
                   <Package size={14} className="text-primary" />
                   <span>Combined bundle (.json)</span>
                 </button>
                 <button
                   type="button"
-                  disabled={validation.hasErrors}
                   onClick={handleExportBuildings}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
                 >
                   <FileJson size={14} className="text-muted" />
                   <span>buildings.geojson</span>
                 </button>
                 <button
                   type="button"
-                  disabled={validation.hasErrors}
                   onClick={handleExportPaths}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
                 >
                   <FileJson size={14} className="text-muted" />
                   <span>paths.json</span>
                 </button>
                 <button
                   type="button"
-                  disabled={validation.hasErrors}
                   onClick={handleExportInfo}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold hover:bg-[#F4F8F6]"
                 >
                   <FileJson size={14} className="text-muted" />
                   <span>buildingInfo.json</span>
@@ -1538,15 +1520,9 @@ export default function AdminLite() {
               }`}
             >
               <span>Validate</span>
-              {validation.errors.length > 0 ? (
-                <span className="rounded-full bg-[#EF4444] px-1.5 py-0.5 text-[10px] text-white">
-                  {validation.errors.length}
-                </span>
-              ) : (
-                <span className="rounded-full bg-mint px-1.5 py-0.5 text-[10px] text-[#156A4D]">
-                  {validation.warnings.length}w
-                </span>
-              )}
+              <span className="rounded-full bg-mint px-1.5 py-0.5 text-[10px] text-[#156A4D]">
+                {validation.warnings.length}w
+              </span>
             </button>
           </div>
 

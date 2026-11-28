@@ -15,6 +15,7 @@ import { isInsideCampusArea } from '../lib/routing';
 import { getLiveCampusData, subscribeCampusData } from '../lib/campusData';
 import { useAppStore } from '../store/useAppStore';
 import type { LngLat } from '../types';
+import { AppTour, shouldAutoShowTour } from './AppTour';
 import { ArrivalCard } from './ArrivalCard';
 import { BottomTabBar } from './BottomTabBar';
 import { BuildingCard } from './BuildingCard';
@@ -71,8 +72,16 @@ export function Layout() {
     () => getLiveCampusData().buildings
   );
   const [toast, setToast] = useState<string | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
   const [bearing, setBearing] = useState(0);
   const [activeManeuver, setActiveManeuver] = useState<Maneuver | null>(null);
+
+  // Auto-open quick tour once per device for newly onboarded users
+  useEffect(() => {
+    if (!shouldAutoShowTour()) return;
+    const t = window.setTimeout(() => setTourOpen(true), 550);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     return subscribeCampusData(() => {
@@ -360,6 +369,10 @@ export function Layout() {
             onLocate={handleLocate}
             bearing={isNav3D ? 0 : bearing}
             onResetNorth={() => mapRef.current?.resetNorth()}
+            onOpenTour={() => {
+              setTab('map');
+              setTourOpen(true);
+            }}
           />
 
           {/* Desktop/Tablet 2D/3D toggle below zoom controls (hidden during Nav3D since RoutePanel has Overview/2D) */}
@@ -478,6 +491,7 @@ export function Layout() {
           <BottomTabBar />
         </div>
       )}
+      <AppTour open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   );
 }

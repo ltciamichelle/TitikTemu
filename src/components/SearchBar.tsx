@@ -56,6 +56,7 @@ export function SearchBar({
       }
     >
       <div
+        data-tour="search"
         className={`flex min-h-[48px] items-center gap-2.5 rounded-full px-4 ${
           mode === 'floating'
             ? 'bg-white shadow-soft'

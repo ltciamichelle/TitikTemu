@@ -22,6 +22,7 @@ export function ViewModeToggle({ align = 'right' }: ViewModeToggleProps) {
       <div
         role="group"
         aria-label="Map view dimension"
+        data-tour="view-toggle"
         className="inline-flex items-center rounded-full bg-white p-1 shadow-soft"
       >
         <button

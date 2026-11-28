@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import featuredPlacesData from '../data/featuredPlaces.json';
 import { formatFloorLabel } from '../lib/geo';
+import { getOpenStatus } from '../lib/hours';
 import type { Building } from '../types';
 
 export interface FeaturedPlace {
@@ -17,6 +18,7 @@ export interface FeaturedPlace {
   name: string;
   buildingId: string;
   floor: string;
+  hours?: string | null;
   tags: string[];
   icon: 'admin' | 'library' | 'food' | 'bank' | 'event' | 'health' | 'sport';
   accentBg: string;
@@ -85,6 +87,7 @@ export function PlaceCardsCarousel({
           const building = buildingsById.get(place.buildingId);
           const buildingName = building ? building.name : 'UNTAR Kampus 1';
           const floorLabel = formatFloorLabel(place.floor);
+          const openStatus = getOpenStatus(place.hours ?? building?.hours);
           const Icon = getPlaceIcon(place.icon);
 
           return (
@@ -123,6 +126,19 @@ export function PlaceCardsCarousel({
                   <MapPin size={11} strokeWidth={2.2} className="text-accent" />
                   {floorLabel}
                 </span>
+
+                {/* Floating Open / Closed badge on top-right of photo */}
+                {openStatus && (
+                  <span
+                    className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-soft-sm ${
+                      openStatus.isOpen
+                        ? 'bg-[#DCFCE7] text-[#156A4D]'
+                        : 'bg-[#FEE2E2] text-[#B91C1C]'
+                    }`}
+                  >
+                    {openStatus.label}
+                  </span>
+                )}
               </div>
 
               {/* Place title */}
@@ -130,9 +146,10 @@ export function PlaceCardsCarousel({
                 {place.name}
               </p>
 
-              {/* Location subtitle */}
+              {/* Location subtitle + hours */}
               <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-muted">
-                {buildingName}, Lantai {place.floor} • UNTAR Kampus 1
+                {buildingName}, Lantai {place.floor}
+                {openStatus ? ` • ${openStatus.hoursText}` : ''}
               </p>
             </button>
           );

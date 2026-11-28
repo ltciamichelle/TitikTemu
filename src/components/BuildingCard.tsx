@@ -13,6 +13,7 @@ import {
   formatPinInitials,
   getBuildingFloors,
 } from '../lib/geo';
+import { getOpenStatus } from '../lib/hours';
 import { useAppStore } from '../store/useAppStore';
 import type { Building } from '../types';
 
@@ -65,6 +66,7 @@ export function BuildingCard({
   const floorKeys = getBuildingFloors(building);
   const currentRooms = building.rooms[selectedFloor] ?? [];
   const selectedFloorLabel = formatFloorLabel(selectedFloor);
+  const openStatus = getOpenStatus(building.hours);
 
   const isSheet = variant === 'sheet';
   const showFullBody = !isSheet || isExpanded;
@@ -189,16 +191,22 @@ export function BuildingCard({
           </div>
 
           <div className="min-w-0 flex-1">
-            {(building.category || building.hours) && (
+            {(building.category || openStatus) && (
               <div className="mb-1 flex flex-wrap items-center gap-1.5">
                 {building.category && (
                   <span className="rounded-full bg-[#EEF1F0] px-2.5 py-0.5 text-xs font-semibold text-ink">
                     {capitalizeCategory(building.category)}
                   </span>
                 )}
-                {building.hours && (
-                  <span className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-bold text-[#156A4D]">
-                    Open now
+                {openStatus && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      openStatus.isOpen
+                        ? 'bg-mint text-[#156A4D]'
+                        : 'bg-[#FEE2E2] text-[#B91C1C]'
+                    }`}
+                  >
+                    {openStatus.label}
                   </span>
                 )}
               </div>
@@ -250,9 +258,24 @@ export function BuildingCard({
           <div className="mt-4 flex flex-col gap-4">
             {/* Hours & Description */}
             <div className="flex flex-col gap-1.5 rounded-button bg-white/80 p-3 md:bg-white">
-              <div className="flex items-center gap-2 text-xs font-semibold text-ink md:text-sm">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink md:text-sm">
                 <Clock size={15} strokeWidth={1.8} className="shrink-0 text-primary" />
-                <span>{building.hours ?? 'Info coming soon'}</span>
+                {openStatus ? (
+                  <span>
+                    <span
+                      className={
+                        openStatus.isOpen
+                          ? 'font-bold text-[#156A4D]'
+                          : 'font-bold text-[#B91C1C]'
+                      }
+                    >
+                      {openStatus.label}
+                    </span>{' '}
+                    • {openStatus.hoursText} ({openStatus.detail})
+                  </span>
+                ) : (
+                  <span>{building.hours ?? 'Info coming soon'}</span>
+                )}
               </div>
               <p className="text-xs font-medium leading-relaxed text-muted md:text-sm">
                 {building.description ?? 'Info coming soon'}

@@ -129,6 +129,7 @@ export function Sidebar({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                data-tour={id === 'friends' ? 'friends-tab' : undefined}
                 onClick={() => setTab(id)}
                 className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isActive
@@ -149,7 +150,7 @@ export function Sidebar({
 
         {/* SearchBar (shown on Map tab) */}
         {activeTab === 'map' && (
-          <div className="mt-4">
+          <div className="mt-4" data-tour="search">
             <SearchBar
               buildings={buildings}
               onPickBuilding={(id, floor) => {

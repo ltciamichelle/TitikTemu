@@ -1,5 +1,6 @@
 import { Building2, DoorOpen } from 'lucide-react';
 import { formatFloorLabel, formatPinInitials } from '../lib/geo';
+import { getOpenStatus } from '../lib/hours';
 import type { SearchResultItem } from '../types';
 
 interface SearchResultsProps {
@@ -48,6 +49,7 @@ export function SearchResults({
           const floorLabel = matchedRoom
             ? formatFloorLabel(matchedRoom.floor)
             : null;
+          const openStatus = getOpenStatus(b.hours);
           return (
             <li key={item.key}>
               <button
@@ -81,6 +83,17 @@ export function SearchResults({
                           <DoorOpen size={12} strokeWidth={1.8} />
                           {floorLabel} • {b.name}
                         </span>
+                        {openStatus && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              openStatus.isOpen
+                                ? 'bg-[#DCFCE7] text-[#156A4D]'
+                                : 'bg-[#FEE2E2] text-[#B91C1C]'
+                            }`}
+                          >
+                            {openStatus.label}
+                          </span>
+                        )}
                       </div>
                     </>
                   ) : (
@@ -96,6 +109,17 @@ export function SearchResults({
                               b.category.slice(1)
                             : 'Campus building'}
                         </span>
+                        {openStatus && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              openStatus.isOpen
+                                ? 'bg-[#DCFCE7] text-[#156A4D]'
+                                : 'bg-[#FEE2E2] text-[#B91C1C]'
+                            }`}
+                          >
+                            {openStatus.label} · {openStatus.hoursText}
+                          </span>
+                        )}
                       </div>
                     </>
                   )}
