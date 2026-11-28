@@ -1,4 +1,4 @@
-import { LogOut, Map, Users } from 'lucide-react';
+import { LogOut, Map, ShieldAlert, Users } from 'lucide-react';
 import { ENABLE_ILLUSTRATED } from '../lib/constants';
 import { searchBuildings } from '../lib/geo';
 import { useAppStore } from '../store/useAppStore';
@@ -236,15 +236,29 @@ export function Sidebar({
         )}
       </div>
 
-      {/* About / Info muted honesty note */}
-      {ENABLE_ILLUSTRATED && (
-        <div className="shrink-0 border-t border-[#EEF1F0] px-5 py-2.5">
+      {/* Footer: Staff Map Editor link + About / Info muted honesty note */}
+      <div className="shrink-0 border-t border-[#EEF1F0] px-5 py-2.5">
+        {import.meta.env.VITE_ENABLE_ADMIN === 'true' && (
+          <a
+            href="#/admin"
+            className="mb-2 flex items-center justify-between gap-2 rounded-button border border-[#F3E2C7] bg-[#FFFBF2] px-3 py-2 text-xs transition-colors hover:bg-[#FEF3C7]"
+          >
+            <span className="flex items-center gap-1.5 font-bold text-ink">
+              <ShieldAlert size={14} strokeWidth={2} className="shrink-0 text-[#B45309]" />
+              <span>Map Editor</span>
+            </span>
+            <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#92400E]">
+              University Staff Only
+            </span>
+          </a>
+        )}
+        {ENABLE_ILLUSTRATED && (
           <p className="text-[11px] font-medium text-muted">
             Trees and surface details are illustrative. Building heights are
             estimated.
           </p>
-        </div>
-      )}
+        )}
+      </div>
     </aside>
   );
 }

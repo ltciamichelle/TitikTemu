@@ -13,7 +13,6 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import buildingsRaw from '../data/buildings.geojson?raw';
 import buildingInfoData from '../data/buildingInfo.json';
 import buildingStyleData from '../data/buildingStyle.json';
-import pathsData from '../data/paths.json';
 import type { Breakpoint } from '../hooks/useMediaQuery';
 import {
   ARRIVAL_THRESHOLD_M,
@@ -49,6 +48,7 @@ import {
   getIllustratedAssets,
   type BuildingStyleMap,
 } from '../lib/illustrated';
+import { getLiveCampusData } from '../lib/campusData';
 import {
   buildRoadsGeoJSON,
   CAMPUS_CENTER,
@@ -93,7 +93,6 @@ import type {
   BuildingsGeoJSON,
   FriendRecord,
   LngLat,
-  PathsGraph,
 } from '../types';
 import { FriendPin } from './FriendPin';
 import {
@@ -187,10 +186,6 @@ export const campusBuildingsGeoJSON = JSON.parse(
   buildingsRaw
 ) as BuildingsGeoJSON;
 export const campusBuildings: Building[] = extractBuildings(
-  campusBuildingsGeoJSON,
-  buildingInfoData as unknown as BuildingInfoMap
-);
-const enrichedBuildingsGeoJSON = enrichBuildingsGeoJSON(
   campusBuildingsGeoJSON,
   buildingInfoData as unknown as BuildingInfoMap
 );
@@ -368,7 +363,12 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
     );
 
     const style = useMemo(() => {
-      const pathsGraph = pathsData as unknown as PathsGraph;
+      const live = getLiveCampusData();
+      const pathsGraph = live.paths;
+      const liveEnrichedBuildings = enrichBuildingsGeoJSON(
+        live.buildingsGeoJSON,
+        live.info
+      );
       const roads = buildRoadsGeoJSON(pathsGraph);
       const contextRaw = Object.values(contextModules)[0];
       const contextGeoJSON = contextRaw
@@ -377,7 +377,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
       const context3DGeoJSON = filterContextFor3D(contextGeoJSON);
       const illustrated = ENABLE_ILLUSTRATED
         ? getIllustratedAssets({
-            buildings: campusBuildings,
+            buildings: live.buildings,
             buildingStyles: buildingStyleData as unknown as BuildingStyleMap,
             context3DGeoJSON,
             paths: pathsGraph,
@@ -385,7 +385,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         : null;
 
       return createPastelMapStyle({
-        buildings: enrichedBuildingsGeoJSON,
+        buildings: liveEnrichedBuildings,
         roads,
         contextGeoJSON,
         context3DGeoJSON,

@@ -1,4 +1,5 @@
 {
+  "buildCommand": "VITE_ENABLE_ADMIN=true npm run build",
   "rewrites": [
     {
       "source": "/(.*)",

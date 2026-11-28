@@ -1,5 +1,6 @@
 import buildingsRaw from '../data/buildings.geojson?raw';
 import pathsData from '../data/paths.json';
+import { getLiveCampusData } from './campusData';
 import type {
   Building,
   BuildingsGeoJSON,
@@ -320,16 +321,29 @@ export function routeFromUser(
   userLngLat: LngLat,
   buildingId: string
 ): RouteResult | null {
-  const entranceNodeId = entranceNodeByBuildingId.get(buildingId);
+  let activeGraph = campusRoutingGraph;
+  let entranceNodeId = entranceNodeByBuildingId.get(buildingId);
+
+  if (typeof window !== 'undefined') {
+    const live = getLiveCampusData();
+    if (live.isCustomDraft) {
+      activeGraph = buildGraph(live.paths);
+      const liveFeat = live.buildingsGeoJSON.features.find(
+        (f) => f.properties.id === buildingId
+      );
+      entranceNodeId = liveFeat?.properties.entranceNode || undefined;
+    }
+  }
+
   if (!entranceNodeId) return null;
 
-  const snap = snapToGraph(userLngLat, campusRoutingGraph);
+  const snap = snapToGraph(userLngLat, activeGraph);
   if (!snap.nodeId) return null;
 
-  const result = dijkstra(campusRoutingGraph, snap.nodeId, entranceNodeId);
+  const result = dijkstra(activeGraph, snap.nodeId, entranceNodeId);
   if (!result) return null;
 
-  const entranceNode = campusRoutingGraph.nodes.get(entranceNodeId);
+  const entranceNode = activeGraph.nodes.get(entranceNodeId);
   const coords = [...result.coords];
   const segments = [...result.segments];
 

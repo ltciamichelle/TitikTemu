@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   GitBranch,
   Route,
+  Wrench,
 } from 'lucide-react';
 import type {
   GraphCheckReport,
@@ -18,6 +19,7 @@ interface AdminValidationPanelProps {
   graphChecks: GraphCheckReport;
   buildings: Building[];
   onGoToIssue: (issue: ValidationIssue) => void;
+  onQuickFix?: (issue: ValidationIssue) => void;
 }
 
 export function AdminValidationPanel({
@@ -25,6 +27,7 @@ export function AdminValidationPanel({
   graphChecks,
   buildings,
   onGoToIssue,
+  onQuickFix,
 }: AdminValidationPanelProps) {
   return (
     <div className="flex flex-col gap-5">
@@ -46,17 +49,29 @@ export function AdminValidationPanel({
             {validation.errors.map((err) => (
               <li
                 key={err.id}
-                className="flex items-start justify-between gap-2 rounded-button bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]"
+                className="flex flex-col gap-2 rounded-button bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]"
               >
                 <span className="font-medium leading-relaxed">{err.message}</span>
-                <button
-                  type="button"
-                  onClick={() => onGoToIssue(err)}
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#991B1B] shadow-sm hover:bg-[#FEE2E2]"
-                >
-                  Go to field
-                  <ArrowUpRight size={12} strokeWidth={2} />
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onGoToIssue(err)}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#991B1B] shadow-sm hover:bg-[#FEE2E2]"
+                  >
+                    Go to
+                    <ArrowUpRight size={12} strokeWidth={2} />
+                  </button>
+                  {err.quickFix && onQuickFix && (
+                    <button
+                      type="button"
+                      onClick={() => onQuickFix(err)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#B91C1C] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-[#991B1B]"
+                    >
+                      <Wrench size={11} strokeWidth={2} />
+                      {err.quickFix.label}
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -78,30 +93,42 @@ export function AdminValidationPanel({
             {validation.warnings.map((warn) => (
               <li
                 key={warn.id}
-                className="flex items-start justify-between gap-2 rounded-button bg-[#FFFBEB] px-3 py-2 text-xs text-[#854D0E]"
+                className="flex flex-col gap-1.5 rounded-button bg-[#FFFBEB] px-3 py-2 text-xs text-[#854D0E]"
               >
                 <span className="font-medium leading-relaxed">
                   {warn.message}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onGoToIssue(warn)}
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#854D0E] shadow-sm hover:bg-[#FEF3C7]"
-                >
-                  Go to field
-                  <ArrowUpRight size={12} strokeWidth={2} />
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onGoToIssue(warn)}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#854D0E] shadow-sm hover:bg-[#FEF3C7]"
+                  >
+                    Go to
+                    <ArrowUpRight size={12} strokeWidth={2} />
+                  </button>
+                  {warn.quickFix && onQuickFix && (
+                    <button
+                      type="button"
+                      onClick={() => onQuickFix(warn)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#B45309] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-[#92400E]"
+                    >
+                      <Wrench size={11} strokeWidth={2} />
+                      {warn.quickFix.label}
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      {/* Read-only Graph Checks from paths.json */}
+      {/* Live Walking Graph Checks */}
       <section className="border-t border-[#EEF1F0] pt-4">
         <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink">
           <GitBranch size={14} strokeWidth={2} className="text-primary" />
-          Walking Graph Checks (read-only)
+          Walking Graph Checks
         </h3>
 
         <div className="grid grid-cols-2 gap-2">
@@ -118,7 +145,7 @@ export function AdminValidationPanel({
           </div>
           <div className="rounded-button bg-[#F4F8F6] p-3">
             <p className="text-[11px] font-semibold text-muted">
-              Guessed edges
+              Estimated edges
             </p>
             <p className="mt-0.5 text-lg font-bold text-ink">
               {graphChecks.guessedEdges.length}
@@ -140,7 +167,9 @@ export function AdminValidationPanel({
               >
                 <span className="font-medium text-ink">
                   {c.buildingName}{' '}
-                  <span className="text-muted">({c.entranceNode})</span>
+                  <span className="text-muted">
+                    ({c.entranceNode || 'none'})
+                  </span>
                 </span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
@@ -156,11 +185,11 @@ export function AdminValidationPanel({
           </ul>
         </div>
 
-        {/* Guessed edges list */}
+        {/* Estimated edges list */}
         {graphChecks.guessedEdges.length > 0 && (
           <div className="mt-3 rounded-button bg-[#FFF7F0] p-3">
             <p className="mb-1 text-xs font-bold text-[#8C4A1C]">
-              Guessed edges (verify on site)
+              Estimated edges (verify on site)
             </p>
             <ul className="flex flex-col gap-1 text-xs text-[#8C4A1C]">
               {graphChecks.guessedEdges.map((e, idx) => (
@@ -173,11 +202,11 @@ export function AdminValidationPanel({
           </div>
         )}
 
-        {/* 6x6 Route Matrix */}
+        {/* Route Matrix */}
         <div className="mt-3">
           <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink">
             <Route size={13} strokeWidth={2} className="text-primary" />
-            Shortest route matrix (meters, * = uses guessed edge)
+            Shortest route matrix (meters, * = uses estimated edge)
           </p>
           <div className="overflow-x-auto rounded-button border border-[#E5ECE9]">
             <table className="w-full border-collapse text-left text-[11px]">

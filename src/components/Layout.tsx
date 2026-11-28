@@ -12,6 +12,7 @@ import {
 import { detectNearestBuildingId, isDemoMode } from '../lib/friendsRepo';
 import type { Maneuver } from '../lib/navigation';
 import { isInsideCampusArea } from '../lib/routing';
+import { getLiveCampusData, subscribeCampusData } from '../lib/campusData';
 import { useAppStore } from '../store/useAppStore';
 import type { LngLat } from '../types';
 import { ArrivalCard } from './ArrivalCard';
@@ -20,7 +21,7 @@ import { BuildingCard } from './BuildingCard';
 import { FriendCard } from './FriendCard';
 import { FriendsPanel } from './FriendsPanel';
 import { MapControls } from './MapControls';
-import { campusBuildings, MapView, type MapViewHandle } from './MapView';
+import { MapView, type MapViewHandle } from './MapView';
 import { NavBanner } from './NavBanner';
 import { PlaceCardsCarousel } from './PlaceCardsCarousel';
 import { RoutePanel } from './RoutePanel';
@@ -66,9 +67,18 @@ export function Layout() {
   const isOverview3D = ENABLE_3D && cameraMode === 'overview3d';
 
   const mapRef = useRef<MapViewHandle>(null);
+  const [campusBuildings, setCampusBuildings] = useState(
+    () => getLiveCampusData().buildings
+  );
   const [toast, setToast] = useState<string | null>(null);
   const [bearing, setBearing] = useState(0);
   const [activeManeuver, setActiveManeuver] = useState<Maneuver | null>(null);
+
+  useEffect(() => {
+    return subscribeCampusData(() => {
+      setCampusBuildings(getLiveCampusData().buildings);
+    });
+  }, []);
 
   const selectedBuilding = useMemo(
     () => campusBuildings.find((b) => b.id === selectedBuildingId) ?? null,
