@@ -35,7 +35,9 @@ export function BuildingCard({
   variant = 'sheet',
 }: BuildingCardProps) {
   const selectedFloor = useAppStore((s) => s.selectedFloor);
+  const selectedRoomName = useAppStore((s) => s.selectedRoomName);
   const setFloor = useAppStore((s) => s.setFloor);
+  const selectRoom = useAppStore((s) => s.selectRoom);
   const startRoute = useAppStore((s) => s.startRoute);
 
   // Mobile sheet starts in peek state and expands on tap or swipe up
@@ -302,21 +304,52 @@ export function BuildingCard({
 
             {/* Rooms Panel for selected floor */}
             <div className="rounded-button bg-[#F4F8F6] p-3.5 md:bg-white">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
-                <DoorOpen size={14} strokeWidth={1.8} />
-                <span>Rooms on {selectedFloorLabel}</span>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
+                  <DoorOpen size={14} strokeWidth={1.8} />
+                  <span>Rooms on {selectedFloorLabel}</span>
+                </div>
+                <span className="rounded-full bg-mint/70 px-2 py-0.5 text-[10px] font-bold text-[#156A4D]">
+                  Floor map visible
+                </span>
               </div>
 
               {currentRooms.length > 0 ? (
                 <ul className="flex flex-col gap-1.5">
-                  {currentRooms.map((room, idx) => (
-                    <li
-                      key={`${selectedFloor}-${idx}`}
-                      className="rounded-xl bg-white px-3 py-2 text-xs font-semibold text-ink md:bg-[#F7FAF9] md:text-sm"
-                    >
-                      {room}
-                    </li>
-                  ))}
+                  {currentRooms.map((room, idx) => {
+                    const isSelectedRoom = selectedRoomName === room;
+                    return (
+                      <li
+                        key={`${selectedFloor}-${idx}`}
+                        className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors md:text-sm ${
+                          isSelectedRoom
+                            ? 'bg-mint text-ink ring-1 ring-primary'
+                            : 'bg-white text-ink hover:bg-[#ECFDF5] md:bg-[#F7FAF9]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            selectRoom(isSelectedRoom ? null : room)
+                          }
+                          className="flex-1 truncate text-left"
+                        >
+                          {room}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            selectRoom(room);
+                            startRoute(building.id);
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-[#156A4D] transition-colors hover:bg-primary hover:text-white"
+                        >
+                          <Navigation size={11} strokeWidth={2.2} />
+                          <span>Route</span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="text-xs font-medium text-muted md:text-sm">

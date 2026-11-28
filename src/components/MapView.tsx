@@ -50,6 +50,10 @@ import {
 } from '../lib/illustrated';
 import { getLiveCampusData } from '../lib/campusData';
 import {
+  buildTurnByTurnPlan,
+  generateIndoorFloorPlan,
+} from '../lib/indoorFloorPlan';
+import {
   buildRoadsGeoJSON,
   CAMPUS_CENTER,
   computeCampusBounds,
@@ -283,6 +287,9 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
 
     const selectedBuildingId = useAppStore((s) => s.selectedBuildingId);
     const selectedFloor = useAppStore((s) => s.selectedFloor);
+    const selectedRoomName = useAppStore((s) => s.selectedRoomName);
+    const accessibleRoute = useAppStore((s) => s.accessibleRoute);
+    const selectRoom = useAppStore((s) => s.selectRoom);
     const selectedFriendId = useAppStore((s) => s.selectedFriendId);
     const cameraMode = useAppStore((s) => s.cameraMode);
     const visualStyle = useAppStore((s) => s.visualStyle);
@@ -905,26 +912,35 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         ? 1
         : Math.max(1, Number.parseInt(selectedFloor, 10) || 1);
       const baseM = isBasement ? 0 : (floorNum - 1) * FLOOR_HEIGHT_M;
-      const heightM = isBasement ? 1.8 : floorNum * FLOOR_HEIGHT_M;
 
-      // Prevent ANY coplanar z-fighting between ill-building-bands and selected-floor-3d / nav-dest-building-3d
+      // Cut away floors >= floorNum (and roof) on the selected building so the 3D interior floor is visible!
       if (map.getLayer('ill-building-bands')) {
         if (isNav3D && selectedBuildingId) {
-          // Exclude destination building completely so nav-dest-building-3d draws cleanly
           map.setFilter('ill-building-bands', [
             '!=',
             ['get', 'id'],
             selectedBuildingId,
           ]);
         } else if (is3D && isIllustrated && selectedBuildingId) {
-          // Cut out ONLY the selected floor from the selected building so red selected-floor-3d sits cleanly in that slot
           map.setFilter('ill-building-bands', [
             'any',
             ['!=', ['get', 'id'], selectedBuildingId],
-            ['!=', ['get', 'floor'], floorNum],
+            ['<', ['get', 'floor'], floorNum],
           ]);
         } else {
           map.setFilter('ill-building-bands', null);
+        }
+      }
+
+      if (map.getLayer('ill-building-roofs')) {
+        if (is3D && isIllustrated && !isNav3D && selectedBuildingId) {
+          map.setFilter('ill-building-roofs', [
+            '!=',
+            ['get', 'id'],
+            selectedBuildingId,
+          ]);
+        } else {
+          map.setFilter('ill-building-roofs', null);
         }
       }
 
@@ -952,60 +968,204 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         map.setPaintProperty('buildings-3d-below', 'fill-extrusion-height', baseM);
       }
 
+      // Hide upper solid box in cutaway mode so user sees directly inside the selected floor
       if (map.getLayer('buildings-3d-above')) {
-        const b = selectedBuildingId
-          ? buildingsById.get(selectedBuildingId)
-          : null;
-        const totalH = b ? getEstimatedBuildingHeightM(b) : heightM;
-        map.setFilter('buildings-3d-above', [
-          '==',
-          ['get', 'id'],
-          is3D &&
-          !isIllustrated &&
-          !isNav3D &&
-          selectedBuildingId &&
-          totalH > heightM
-            ? selectedBuildingId
-            : '',
-        ]);
-        map.setPaintProperty(
-          'buildings-3d-above',
-          'fill-extrusion-base',
-          heightM
-        );
+        map.setFilter('buildings-3d-above', ['==', ['get', 'id'], '']);
       }
 
       if (map.getLayer('selected-floor-3d')) {
-        map.setFilter('selected-floor-3d', [
-          '==',
-          ['get', 'id'],
-          is3D && !isNav3D && selectedBuildingId ? selectedBuildingId : '',
-        ]);
+        map.setFilter('selected-floor-3d', ['==', ['get', 'id'], '']);
+      }
 
-        if (selectedBuildingId) {
-          map.setPaintProperty(
-            'selected-floor-3d',
-            'fill-extrusion-base',
-            baseM
-          );
-          map.setPaintProperty(
-            'selected-floor-3d',
-            'fill-extrusion-height',
-            heightM
-          );
+      // Sync Indoor Floor Plan (2D + 3D cutaway) for the selected building & floor
+      const activeBuilding = selectedBuildingId
+        ? buildingsById.get(selectedBuildingId) ?? null
+        : null;
+      const showIndoor = Boolean(activeBuilding) && !isNav3D;
+
+      const setVis = (layerId: string, vis: boolean) => {
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, 'visibility', vis ? 'visible' : 'none');
         }
+      };
+
+      setVis('indoor-floor-2d', showIndoor && !is3D);
+      setVis('indoor-rooms-fill-2d', showIndoor && !is3D);
+      setVis('indoor-rooms-walls-2d', showIndoor && !is3D);
+      setVis('indoor-floor-3d', showIndoor && is3D);
+      setVis('indoor-rooms-3d', showIndoor && is3D);
+
+      const floorSrc = map.getSource('indoor-floor') as
+        | maplibregl.GeoJSONSource
+        | undefined;
+      const roomsSrc = map.getSource('indoor-rooms') as
+        | maplibregl.GeoJSONSource
+        | undefined;
+      const indoorRouteSrc = map.getSource('indoor-route') as
+        | maplibregl.GeoJSONSource
+        | undefined;
+
+      if (showIndoor && activeBuilding) {
+        const plan = generateIndoorFloorPlan(activeBuilding, selectedFloor);
+        const slabBase = plan.baseM;
+        const slabTop = slabBase + 0.25;
+        const roomTop = slabBase + 2.4;
+
+        floorSrc?.setData({
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              properties: { kind: 'slab', baseM: slabBase, topM: slabTop },
+              geometry: { type: 'Polygon', coordinates: [plan.slabPolygon] },
+            },
+            {
+              type: 'Feature',
+              properties: {
+                kind: 'corridor',
+                baseM: slabBase + 0.05,
+                topM: slabTop + 0.08,
+              },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [plan.corridorPolygon],
+              },
+            },
+          ],
+        });
+
+        const allIndoorBlocks = [plan.elevator, plan.stairs, ...plan.rooms];
+        roomsSrc?.setData({
+          type: 'FeatureCollection',
+          features: allIndoorBlocks.map((r) => {
+            const isSel =
+              r.kind === 'room' &&
+              selectedRoomName !== null &&
+              r.name === selectedRoomName;
+            return {
+              type: 'Feature',
+              properties: {
+                id: r.id,
+                name: r.name,
+                kind: r.kind,
+                color: r.color,
+                selected: isSel,
+                baseM: slabTop,
+                topM: isSel ? roomTop + 0.45 : roomTop,
+              },
+              geometry: { type: 'Polygon', coordinates: [r.polygon] },
+            };
+          }),
+        });
+
+        const activeRoute = route ?? previewRoute;
+        if (activeRoute) {
+          const tbt = buildTurnByTurnPlan({
+            route: activeRoute,
+            building: activeBuilding,
+            floorKey: selectedFloor,
+            targetRoomName: selectedRoomName,
+            accessibleRoute,
+          });
+          indoorRouteSrc?.setData({
+            type: 'FeatureCollection',
+            features:
+              tbt.indoorCoords.length >= 2
+                ? [
+                    {
+                      type: 'Feature',
+                      properties: {},
+                      geometry: {
+                        type: 'LineString',
+                        coordinates: tbt.indoorCoords,
+                      },
+                    },
+                  ]
+                : [],
+          });
+        } else {
+          indoorRouteSrc?.setData({ type: 'FeatureCollection', features: [] });
+        }
+      } else {
+        floorSrc?.setData({ type: 'FeatureCollection', features: [] });
+        roomsSrc?.setData({ type: 'FeatureCollection', features: [] });
+        indoorRouteSrc?.setData({ type: 'FeatureCollection', features: [] });
       }
 
       recomputeLabelOverlaps();
     }, [
       selectedBuildingId,
       selectedFloor,
+      selectedRoomName,
+      accessibleRoute,
+      route,
+      previewRoute,
       is3D,
       isNav3D,
       isIllustrated,
       mapReady,
       buildingsById,
       recomputeLabelOverlaps,
+    ]);
+
+    // Interactive HTML room labels on the active floor plan (works in both 2D & 3D cutaway!)
+    useEffect(() => {
+      const map = mapRef.current;
+      if (!map || !mapReady || !selectedBuildingId || isNav3D) return;
+      const activeBuilding = buildingsById.get(selectedBuildingId);
+      if (!activeBuilding) return;
+
+      const plan = generateIndoorFloorPlan(activeBuilding, selectedFloor);
+      const liftY = is3D ? -Math.round((plan.baseM + 1.8) * 1.6) : 0;
+      const allItems = [plan.elevator, plan.stairs, ...plan.rooms];
+      const markers: maplibregl.Marker[] = [];
+
+      for (const item of allItems) {
+        const isSel =
+          item.kind === 'room' &&
+          selectedRoomName !== null &&
+          item.name === selectedRoomName;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = item.shortLabel;
+        btn.title = item.name;
+        btn.className = `pointer-events-auto cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm transition-transform hover:scale-105 ${
+          isSel
+            ? 'bg-[#14201C] text-white ring-2 ring-[#2ED39A]'
+            : item.kind === 'elevator'
+              ? 'bg-[#DBEAFE] text-[#1E40AF] border border-[#93C5FD]'
+              : item.kind === 'stairs'
+                ? 'bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]'
+                : 'bg-white/95 text-[#14201C] border border-[#CBD5E1]'
+        }`;
+        if (item.kind === 'room') {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            selectRoom(isSel ? null : item.name);
+          });
+        }
+        const m = new maplibregl.Marker({
+          element: btn,
+          anchor: 'center',
+          offset: [0, liftY],
+        })
+          .setLngLat(item.center)
+          .addTo(map);
+        markers.push(m);
+      }
+
+      return () => {
+        for (const m of markers) m.remove();
+      };
+    }, [
+      selectedBuildingId,
+      selectedFloor,
+      selectedRoomName,
+      is3D,
+      isNav3D,
+      mapReady,
+      buildingsById,
+      selectRoom,
     ]);
 
     // Sync userPosition onto UserDot marker when NOT in Nav3D

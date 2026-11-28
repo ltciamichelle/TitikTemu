@@ -31,6 +31,13 @@ export type PositionSource = 'sim' | 'gps';
 export type SimSpeed = 1 | 3 | 6;
 export type VisualStyle = 'flat' | 'illustrated';
 
+export interface ExtraRouteStop {
+  buildingId: string;
+  buildingName: string;
+  floor: string;
+  roomName: string | null;
+}
+
 interface AppState {
   // Dummy Auth / Onboarding state (replace with Supabase Auth later)
   authUser: DemoAuthUser | null;
@@ -38,6 +45,9 @@ interface AppState {
   // Map / Building / Route state
   selectedBuildingId: string | null;
   selectedFloor: string;
+  selectedRoomName: string | null;
+  accessibleRoute: boolean;
+  extraDestinations: ExtraRouteStop[];
   searchQuery: string;
   activeTab: AppTab;
   mapMode: MapMode;
@@ -75,6 +85,10 @@ interface AppState {
   // Map / Building / Route actions
   selectBuilding: (id: string | null, initialFloor?: string) => void;
   setFloor: (floor: string) => void;
+  selectRoom: (roomName: string | null) => void;
+  setAccessibleRoute: (accessible: boolean) => void;
+  addExtraDestination: (stop: ExtraRouteStop) => void;
+  removeExtraDestination: (index: number) => void;
   clearSelection: () => void;
   setQuery: (q: string) => void;
   setTab: (t: AppTab) => void;
@@ -128,6 +142,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   selectedBuildingId: null,
   selectedFloor: '1',
+  selectedRoomName: null,
+  accessibleRoute: false,
+  extraDestinations: [],
   searchQuery: '',
   activeTab: 'map',
   mapMode: '2d',
@@ -173,9 +190,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       selectedBuildingId: id,
       selectedFloor: initialFloor,
+      selectedRoomName: null,
       selectedFriendId: null,
       route: null,
       routeStatus: 'idle',
+      extraDestinations: [],
       distanceAlongM: 0,
       simPlaying: false,
       hasArrived: false,
@@ -184,15 +203,25 @@ export const useAppStore = create<AppState>((set, get) => ({
       mapMode: prevCam === '2d' ? '2d' : '3d',
     });
   },
-  setFloor: (floor) => set({ selectedFloor: floor }),
+  setFloor: (floor) => set({ selectedFloor: floor, selectedRoomName: null }),
+  selectRoom: (roomName) => set({ selectedRoomName: roomName }),
+  setAccessibleRoute: (accessibleRoute) => set({ accessibleRoute }),
+  addExtraDestination: (stop) =>
+    set((s) => ({ extraDestinations: [...s.extraDestinations, stop] })),
+  removeExtraDestination: (index) =>
+    set((s) => ({
+      extraDestinations: s.extraDestinations.filter((_, i) => i !== index),
+    })),
   clearSelection: () => {
     const prevCam = get().cameraMode;
     set({
       selectedBuildingId: null,
       selectedFloor: '1',
+      selectedRoomName: null,
       selectedFriendId: null,
       route: null,
       routeStatus: 'idle',
+      extraDestinations: [],
       distanceAlongM: 0,
       simPlaying: false,
       hasArrived: false,

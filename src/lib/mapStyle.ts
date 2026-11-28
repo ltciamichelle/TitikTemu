@@ -48,6 +48,18 @@ export function createPastelMapStyle({
       type: 'geojson',
       data: { type: 'FeatureCollection', features: [] },
     },
+    'indoor-floor': {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    },
+    'indoor-rooms': {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    },
+    'indoor-route': {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    },
   };
 
   if (contextGeoJSON) {
@@ -665,6 +677,113 @@ export function createPastelMapStyle({
         'circle-color': '#FF8A3D',
         'circle-stroke-width': 2.5,
         'circle-stroke-color': '#FFFFFF',
+      },
+    },
+    // --- Indoor Floor Plan Layers (2D & 3D Cutaway) ---
+    {
+      id: 'indoor-floor-2d',
+      type: 'fill',
+      source: 'indoor-floor',
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': [
+          'case',
+          ['==', ['get', 'kind'], 'corridor'],
+          '#E2ECE7',
+          '#FAFDFB',
+        ],
+        'fill-opacity': 0.98,
+      },
+    },
+    {
+      id: 'indoor-rooms-fill-2d',
+      type: 'fill',
+      source: 'indoor-rooms',
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': [
+          'case',
+          ['boolean', ['get', 'selected'], false],
+          '#2ED39A',
+          ['coalesce', ['get', 'color'], '#ECFDF5'],
+        ],
+        'fill-opacity': 0.95,
+      },
+    },
+    {
+      id: 'indoor-rooms-walls-2d',
+      type: 'line',
+      source: 'indoor-rooms',
+      layout: { visibility: 'none' },
+      paint: {
+        'line-color': [
+          'case',
+          ['boolean', ['get', 'selected'], false],
+          '#0F766E',
+          '#64748B',
+        ],
+        'line-width': [
+          'case',
+          ['boolean', ['get', 'selected'], false],
+          2.2,
+          1.2,
+        ],
+      },
+    },
+    {
+      id: 'indoor-floor-3d',
+      type: 'fill-extrusion',
+      source: 'indoor-floor',
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-extrusion-color': [
+          'case',
+          ['==', ['get', 'kind'], 'corridor'],
+          '#DCE7E1',
+          '#F8FBF9',
+        ],
+        'fill-extrusion-base': ['coalesce', ['get', 'baseM'], 0],
+        'fill-extrusion-height': ['coalesce', ['get', 'topM'], 0.3],
+        'fill-extrusion-opacity': 0.98,
+      },
+    },
+    {
+      id: 'indoor-rooms-3d',
+      type: 'fill-extrusion',
+      source: 'indoor-rooms',
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-extrusion-color': [
+          'case',
+          ['boolean', ['get', 'selected'], false],
+          '#2ED39A',
+          ['coalesce', ['get', 'color'], '#ECFDF5'],
+        ],
+        'fill-extrusion-base': ['coalesce', ['get', 'baseM'], 0.3],
+        'fill-extrusion-height': ['coalesce', ['get', 'topM'], 2.6],
+        'fill-extrusion-opacity': 0.94,
+        'fill-extrusion-vertical-gradient': true,
+      },
+    },
+    {
+      id: 'indoor-route-casing',
+      type: 'line',
+      source: 'indoor-route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#FFFFFF',
+        'line-width': 6.5,
+      },
+    },
+    {
+      id: 'indoor-route-line',
+      type: 'line',
+      source: 'indoor-route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#059669',
+        'line-width': 3.5,
+        'line-dasharray': [1.6, 1.2],
       },
     }
   );
