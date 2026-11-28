@@ -50,7 +50,9 @@ import {
 } from '../lib/illustrated';
 import { getLiveCampusData } from '../lib/campusData';
 import {
+  buildIndoorRibbonGeoJSON,
   buildTurnByTurnPlan,
+  extendRouteWithIndoor,
   generateIndoorFloorPlan,
 } from '../lib/indoorFloorPlan';
 import {
@@ -354,14 +356,29 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
       [route]
     );
 
-    // Preview dotted walking route as soon as a building is selected (before pressing "Start route")
-    const previewRoute = useMemo(
-      () =>
-        !route && selectedBuildingId
-          ? routeFromUser(userPosition, selectedBuildingId)
-          : null,
-      [route, selectedBuildingId, userPosition]
-    );
+    // Preview dotted walking route all the way to the exact floor & room on building select
+    const previewRoute = useMemo(() => {
+      if (route || !selectedBuildingId) return null;
+      const outdoor = routeFromUser(userPosition, selectedBuildingId);
+      if (!outdoor) return null;
+      const b = buildingsById.get(selectedBuildingId);
+      if (!b) return outdoor;
+      return extendRouteWithIndoor({
+        outdoorRoute: outdoor,
+        building: b,
+        floorKey: selectedFloor,
+        targetRoomName: selectedRoomName,
+        accessibleRoute,
+      });
+    }, [
+      route,
+      selectedBuildingId,
+      userPosition,
+      buildingsById,
+      selectedFloor,
+      selectedRoomName,
+      accessibleRoute,
+    ]);
 
     const campusBounds = useMemo(
       () => computeCampusBounds(buildings, userPosition),
@@ -913,15 +930,9 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         : Math.max(1, Number.parseInt(selectedFloor, 10) || 1);
       const baseM = isBasement ? 0 : (floorNum - 1) * FLOOR_HEIGHT_M;
 
-      // Cut away floors >= floorNum (and roof) on the selected building so the 3D interior floor is visible!
+      // Cut away floors >= floorNum (and roof) on the selected building so the 3D interior floor is visible in both Overview 3D and Nav 3D!
       if (map.getLayer('ill-building-bands')) {
-        if (isNav3D && selectedBuildingId) {
-          map.setFilter('ill-building-bands', [
-            '!=',
-            ['get', 'id'],
-            selectedBuildingId,
-          ]);
-        } else if (is3D && isIllustrated && selectedBuildingId) {
+        if (is3D && isIllustrated && selectedBuildingId) {
           map.setFilter('ill-building-bands', [
             'any',
             ['!=', ['get', 'id'], selectedBuildingId],
@@ -933,7 +944,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
       }
 
       if (map.getLayer('ill-building-roofs')) {
-        if (is3D && isIllustrated && !isNav3D && selectedBuildingId) {
+        if (is3D && isIllustrated && selectedBuildingId) {
           map.setFilter('ill-building-roofs', [
             '!=',
             ['get', 'id'],
@@ -942,6 +953,11 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         } else {
           map.setFilter('ill-building-roofs', null);
         }
+      }
+
+      // Hide solid Nav 3D destination box so the cutaway floor + exact room + 3D route ribbon are visible
+      if (map.getLayer('nav-dest-building-3d')) {
+        map.setLayoutProperty('nav-dest-building-3d', 'visibility', 'none');
       }
 
       // Prevent coplanar z-fighting in Flat 3D as well
@@ -961,7 +977,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         map.setFilter('buildings-3d-below', [
           '==',
           ['get', 'id'],
-          is3D && !isIllustrated && !isNav3D && selectedBuildingId && baseM > 0
+          is3D && !isIllustrated && selectedBuildingId && baseM > 0
             ? selectedBuildingId
             : '',
         ]);
@@ -981,7 +997,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
       const activeBuilding = selectedBuildingId
         ? buildingsById.get(selectedBuildingId) ?? null
         : null;
-      const showIndoor = Boolean(activeBuilding) && !isNav3D;
+      const showIndoor = Boolean(activeBuilding);
 
       const setVis = (layerId: string, vis: boolean) => {
         if (map.getLayer(layerId)) {
@@ -994,6 +1010,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
       setVis('indoor-rooms-walls-2d', showIndoor && !is3D);
       setVis('indoor-floor-3d', showIndoor && is3D);
       setVis('indoor-rooms-3d', showIndoor && is3D);
+      setVis('indoor-route-3d', showIndoor && is3D);
 
       const floorSrc = map.getSource('indoor-floor') as
         | maplibregl.GeoJSONSource
@@ -1002,6 +1019,9 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         | maplibregl.GeoJSONSource
         | undefined;
       const indoorRouteSrc = map.getSource('indoor-route') as
+        | maplibregl.GeoJSONSource
+        | undefined;
+      const indoorRoute3DSrc = map.getSource('indoor-route-3d') as
         | maplibregl.GeoJSONSource
         | undefined;
 
@@ -1083,13 +1103,18 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
                   ]
                 : [],
           });
+          indoorRoute3DSrc?.setData(
+            buildIndoorRibbonGeoJSON(tbt.indoorCoords, slabTop, 0.55)
+          );
         } else {
           indoorRouteSrc?.setData({ type: 'FeatureCollection', features: [] });
+          indoorRoute3DSrc?.setData({ type: 'FeatureCollection', features: [] });
         }
       } else {
         floorSrc?.setData({ type: 'FeatureCollection', features: [] });
         roomsSrc?.setData({ type: 'FeatureCollection', features: [] });
         indoorRouteSrc?.setData({ type: 'FeatureCollection', features: [] });
+        indoorRoute3DSrc?.setData({ type: 'FeatureCollection', features: [] });
       }
 
       recomputeLabelOverlaps();
@@ -1108,30 +1133,36 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
       recomputeLabelOverlaps,
     ]);
 
-    // Interactive HTML room labels on the active floor plan (works in both 2D & 3D cutaway!)
+    // Interactive HTML room labels on the active floor plan (works in 2D, Overview 3D & Nav 3D cutaway!)
     useEffect(() => {
       const map = mapRef.current;
-      if (!map || !mapReady || !selectedBuildingId || isNav3D) return;
+      if (!map || !mapReady || !selectedBuildingId) return;
       const activeBuilding = buildingsById.get(selectedBuildingId);
       if (!activeBuilding) return;
 
       const plan = generateIndoorFloorPlan(activeBuilding, selectedFloor);
       const liftY = is3D ? -Math.round((plan.baseM + 1.8) * 1.6) : 0;
       const allItems = [plan.elevator, plan.stairs, ...plan.rooms];
+      const targetRoom = selectedRoomName
+        ? plan.rooms.find((r) => r.name === selectedRoomName) ?? null
+        : plan.rooms[0] ?? null;
       const markers: maplibregl.Marker[] = [];
 
       for (const item of allItems) {
         const isSel =
           item.kind === 'room' &&
-          selectedRoomName !== null &&
-          item.name === selectedRoomName;
+          (selectedRoomName !== null
+            ? item.name === selectedRoomName
+            : Boolean(route) && targetRoom?.id === item.id);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = item.shortLabel;
-        btn.title = item.name;
+        btn.textContent = isSel
+          ? `★ ${item.shortLabel} (${item.side === 'left' ? 'L' : 'R'})`
+          : item.shortLabel;
+        btn.title = `${item.name} — ${item.side} side`;
         btn.className = `pointer-events-auto cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold shadow-sm transition-transform hover:scale-105 ${
           isSel
-            ? 'bg-[#14201C] text-white ring-2 ring-[#2ED39A]'
+            ? 'bg-[#FF8A3D] text-white ring-2 ring-white shadow-soft'
             : item.kind === 'elevator'
               ? 'bg-[#DBEAFE] text-[#1E40AF] border border-[#93C5FD]'
               : item.kind === 'stairs'
@@ -1141,7 +1172,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         if (item.kind === 'room') {
           btn.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            selectRoom(isSel ? null : item.name);
+            selectRoom(selectedRoomName === item.name ? null : item.name);
           });
         }
         const m = new maplibregl.Marker({
@@ -1161,19 +1192,19 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
       selectedBuildingId,
       selectedFloor,
       selectedRoomName,
+      route,
       is3D,
-      isNav3D,
       mapReady,
       buildingsById,
       selectRoom,
     ]);
 
-    // Sync userPosition onto UserDot marker when NOT in Nav3D
+    // Sync userPosition onto UserDot marker when NOT actively simulating a route
     useEffect(() => {
-      if (isNav3D) return;
+      if (isNav3D || (route && positionSource === 'sim')) return;
       userMarkerRef.current?.setLngLat(userPosition);
       groundConeMarkerRef.current?.setLngLat(userPosition);
-    }, [userPosition, isNav3D]);
+    }, [userPosition, isNav3D, route, positionSource]);
 
     // Sync FriendPin markers (hidden in Navigation 3D, visible in 2D & Overview 3D)
     useEffect(() => {
@@ -1347,10 +1378,10 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
       }
     }, [route, previewRoute, isNav3D, mapReady]);
 
-    // Navigation 3D 30fps requestAnimationFrame follow camera & simulated walk loop
+    // Walking simulation loop (runs in Nav 3D with follow camera AND in 2D / Overview 3D top-down!)
     useEffect(() => {
       const map = mapRef.current;
-      if (!map || !mapReady || !isNav3D || !route || !preparedRoute) {
+      if (!map || !mapReady || !route || !preparedRoute) {
         return;
       }
 
@@ -1367,7 +1398,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
         const dtSec = Math.min(0.2, elapsed / 1000);
         lastFrameTs = now;
 
-        // Advance simulated walk along route
+        // Advance simulated walk along route (works in both 2D and 3D!)
         if (
           positionSourceRef.current === 'sim' &&
           simPlayingRef.current &&
@@ -1393,12 +1424,14 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(
             );
         currentBearingRef.current = smoothedHeading;
 
-        // Update user avatar + flat ground cone
-        userMarkerRef.current?.setLngLat(pos);
-        groundConeMarkerRef.current?.setLngLat(pos);
+        // Update user marker + ground cone along the route
+        if (isNav3D || positionSourceRef.current === 'sim') {
+          userMarkerRef.current?.setLngLat(pos);
+          groundConeMarkerRef.current?.setLngLat(pos);
+        }
 
-        // Follow camera with jumpTo (no stacked easeTo calls)
-        if (!followPausedRef.current && !hasArrivedRef.current) {
+        // Follow camera with jumpTo in Nav 3D only (keep 2D view steady and top-down)
+        if (isNav3D && !followPausedRef.current && !hasArrivedRef.current) {
           map.jumpTo({
             center: pos,
             zoom: NAV_ZOOM,

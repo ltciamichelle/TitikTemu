@@ -14,6 +14,8 @@ import {
   saveShareConsent,
 } from '../lib/friendsRepo';
 import { routeFromUser, type RouteResult } from '../lib/routing';
+import { getLiveCampusData } from '../lib/campusData';
+import { extendRouteWithIndoor } from '../lib/indoorFloorPlan';
 import type {
   AppTab,
   FriendRecord,
@@ -203,9 +205,95 @@ export const useAppStore = create<AppState>((set, get) => ({
       mapMode: prevCam === '2d' ? '2d' : '3d',
     });
   },
-  setFloor: (floor) => set({ selectedFloor: floor, selectedRoomName: null }),
-  selectRoom: (roomName) => set({ selectedRoomName: roomName }),
-  setAccessibleRoute: (accessibleRoute) => set({ accessibleRoute }),
+  setFloor: (floor) => {
+    const { routeStatus, selectedBuildingId, userPosition, accessibleRoute } =
+      get();
+    if (routeStatus === 'active' && selectedBuildingId) {
+      const base = routeFromUser(userPosition, selectedBuildingId);
+      const b = getLiveCampusData().buildings.find(
+        (x) => x.id === selectedBuildingId
+      );
+      const extended =
+        base && b
+          ? extendRouteWithIndoor({
+              outdoorRoute: base,
+              building: b,
+              floorKey: floor,
+              targetRoomName: null,
+              accessibleRoute,
+            })
+          : base;
+      set({
+        selectedFloor: floor,
+        selectedRoomName: null,
+        ...(extended ? { route: extended } : {}),
+      });
+      return;
+    }
+    set({ selectedFloor: floor, selectedRoomName: null });
+  },
+  selectRoom: (roomName) => {
+    const {
+      routeStatus,
+      selectedBuildingId,
+      selectedFloor,
+      userPosition,
+      accessibleRoute,
+    } = get();
+    if (routeStatus === 'active' && selectedBuildingId) {
+      const base = routeFromUser(userPosition, selectedBuildingId);
+      const b = getLiveCampusData().buildings.find(
+        (x) => x.id === selectedBuildingId
+      );
+      const extended =
+        base && b
+          ? extendRouteWithIndoor({
+              outdoorRoute: base,
+              building: b,
+              floorKey: selectedFloor,
+              targetRoomName: roomName,
+              accessibleRoute,
+            })
+          : base;
+      set({
+        selectedRoomName: roomName,
+        ...(extended ? { route: extended } : {}),
+      });
+      return;
+    }
+    set({ selectedRoomName: roomName });
+  },
+  setAccessibleRoute: (accessibleRoute) => {
+    const {
+      routeStatus,
+      selectedBuildingId,
+      selectedFloor,
+      selectedRoomName,
+      userPosition,
+    } = get();
+    if (routeStatus === 'active' && selectedBuildingId) {
+      const base = routeFromUser(userPosition, selectedBuildingId);
+      const b = getLiveCampusData().buildings.find(
+        (x) => x.id === selectedBuildingId
+      );
+      const extended =
+        base && b
+          ? extendRouteWithIndoor({
+              outdoorRoute: base,
+              building: b,
+              floorKey: selectedFloor,
+              targetRoomName: selectedRoomName,
+              accessibleRoute,
+            })
+          : base;
+      set({
+        accessibleRoute,
+        ...(extended ? { route: extended } : {}),
+      });
+      return;
+    }
+    set({ accessibleRoute });
+  },
   addExtraDestination: (stop) =>
     set((s) => ({ extraDestinations: [...s.extraDestinations, stop] })),
   removeExtraDestination: (index) =>
@@ -262,8 +350,27 @@ export const useAppStore = create<AppState>((set, get) => ({
   setUserPosition: (pos) => set({ userPosition: pos }),
 
   startRoute: (buildingId) => {
-    const { userPosition, cameraMode } = get();
-    const result = routeFromUser(userPosition, buildingId);
+    const {
+      userPosition,
+      cameraMode,
+      selectedFloor,
+      selectedRoomName,
+      accessibleRoute,
+    } = get();
+    const outdoor = routeFromUser(userPosition, buildingId);
+    const targetBuilding = getLiveCampusData().buildings.find(
+      (b) => b.id === buildingId
+    );
+    const result =
+      outdoor && targetBuilding
+        ? extendRouteWithIndoor({
+            outdoorRoute: outdoor,
+            building: targetBuilding,
+            floorKey: selectedFloor,
+            targetRoomName: selectedRoomName,
+            accessibleRoute,
+          })
+        : outdoor;
     if (result) {
       const autoNav3D =
         ENABLE_NAV3D && (cameraMode === 'overview3d' || cameraMode === 'nav3d');
@@ -277,7 +384,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         followPaused: false,
         cameraMode: autoNav3D ? 'nav3d' : cameraMode,
         mapMode: autoNav3D ? '3d' : cameraMode === '2d' ? '2d' : '3d',
-        simPlaying: autoNav3D,
+        simPlaying: true,
       });
     } else {
       set({
@@ -306,10 +413,27 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   recomputeRouteFrom: (origin) => {
-    const { selectedBuildingId } = get();
+    const {
+      selectedBuildingId,
+      selectedFloor,
+      selectedRoomName,
+      accessibleRoute,
+    } = get();
     if (!selectedBuildingId) return false;
-    const result = routeFromUser(origin, selectedBuildingId);
-    if (!result) return false;
+    const outdoor = routeFromUser(origin, selectedBuildingId);
+    if (!outdoor) return false;
+    const targetBuilding = getLiveCampusData().buildings.find(
+      (b) => b.id === selectedBuildingId
+    );
+    const result = targetBuilding
+      ? extendRouteWithIndoor({
+          outdoorRoute: outdoor,
+          building: targetBuilding,
+          floorKey: selectedFloor,
+          targetRoomName: selectedRoomName,
+          accessibleRoute,
+        })
+      : outdoor;
     set({
       userPosition: origin,
       route: result,

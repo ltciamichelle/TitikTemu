@@ -7,14 +7,11 @@ import {
   ArrowUpDown,
   Check,
   CircleDot,
-  Compass,
   CornerUpLeft,
   CornerUpRight,
   DoorOpen,
-  Eye,
   Footprints,
   MapPin,
-  Navigation,
   Pause,
   Play,
   Plus,
@@ -92,8 +89,6 @@ export function RoutePanel({
   variant = 'sheet',
 }: RoutePanelProps) {
   const cameraMode = useAppStore((s) => s.cameraMode);
-  const setCameraMode = useAppStore((s) => s.setCameraMode);
-  const enterNav3D = useAppStore((s) => s.enterNav3D);
   const positionSource = useAppStore((s) => s.positionSource);
   const setPositionSource = useAppStore((s) => s.setPositionSource);
   const distanceAlongM = useAppStore((s) => s.distanceAlongM);
@@ -395,100 +390,69 @@ export function RoutePanel({
         </button>
       </div>
 
-      {/* Navigation 3D controls */}
-      {isNav3D ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-button bg-[#F4F8F6] px-3 py-2 md:bg-white">
-            <button
-              type="button"
-              onClick={() =>
-                setPositionSource(positionSource === 'sim' ? 'gps' : 'sim')
-              }
-              aria-pressed={positionSource === 'sim'}
-              className={`min-h-[36px] rounded-full px-3 text-xs font-bold transition-colors ${
-                positionSource === 'sim'
-                  ? 'bg-mint text-[#156A4D]'
-                  : 'bg-[#EEF1F0] text-muted hover:text-ink'
-              }`}
-            >
-              Simulate walk: {positionSource === 'sim' ? 'On' : 'Off'}
-            </button>
-
-            {positionSource === 'sim' && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setSimPlaying(!simPlaying)}
-                  aria-label={
-                    simPlaying ? 'Pause simulated walk' : 'Play simulated walk'
-                  }
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-white shadow-soft-sm hover:bg-[#25be89]"
-                >
-                  {simPlaying ? (
-                    <Pause size={15} strokeWidth={2.2} />
-                  ) : (
-                    <Play size={15} strokeWidth={2.2} />
-                  )}
-                </button>
-                {SIM_SPEEDS.map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    aria-pressed={simSpeed === spd}
-                    onClick={() => setSimSpeed(spd)}
-                    className={`min-h-[36px] min-w-[36px] rounded-full px-2 text-xs font-bold ${
-                      simSpeed === spd
-                        ? 'bg-ink text-white'
-                        : 'bg-[#EEF1F0] text-ink hover:bg-mint/60'
-                    }`}
-                  >
-                    {spd}x
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCameraMode('overview3d')}
-              className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-button bg-[#EEF1F0] px-3 text-xs font-bold text-ink hover:bg-mint/60"
-            >
-              <Compass size={15} strokeWidth={1.8} />
-              <span>Overview</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCameraMode('2d')}
-              className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-button bg-[#EEF1F0] px-3 text-xs font-bold text-ink hover:bg-mint/60"
-            >
-              <Eye size={15} strokeWidth={1.8} />
-              <span>2D</span>
-            </button>
-            {SHOW_DEV_TOOLS && onDriftTest && (
-              <button
-                type="button"
-                onClick={onDriftTest}
-                className="flex min-h-[40px] items-center justify-center rounded-button bg-[#FFF3EB] px-3 text-xs font-bold text-[#8C4A1C]"
-              >
-                Drift 40 m
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        ENABLE_NAV3D && (
+      {/* Simulated Walk Controls (works in both 2D and 3D!) */}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-button bg-[#F4F8F6] px-3 py-2 md:bg-white">
           <button
             type="button"
-            onClick={enterNav3D}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-soft-sm transition-colors hover:bg-[#25be89]"
+            onClick={() =>
+              setPositionSource(positionSource === 'sim' ? 'gps' : 'sim')
+            }
+            aria-pressed={positionSource === 'sim'}
+            className={`min-h-[36px] rounded-full px-3 text-xs font-bold transition-colors ${
+              positionSource === 'sim'
+                ? 'bg-mint text-[#156A4D]'
+                : 'bg-[#EEF1F0] text-muted hover:text-ink'
+            }`}
           >
-            <Navigation size={16} strokeWidth={1.8} />
-            <span>Start walking</span>
+            Simulate walk: {positionSource === 'sim' ? 'On' : 'Off'}
           </button>
-        )
-      )}
+
+          {positionSource === 'sim' && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setSimPlaying(!simPlaying)}
+                aria-label={
+                  simPlaying ? 'Pause simulated walk' : 'Play simulated walk'
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-white shadow-soft-sm hover:bg-[#25be89]"
+              >
+                {simPlaying ? (
+                  <Pause size={15} strokeWidth={2.2} />
+                ) : (
+                  <Play size={15} strokeWidth={2.2} />
+                )}
+              </button>
+              {SIM_SPEEDS.map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  aria-pressed={simSpeed === spd}
+                  onClick={() => setSimSpeed(spd)}
+                  className={`min-h-[36px] min-w-[36px] rounded-full px-2 text-xs font-bold ${
+                    simSpeed === spd
+                      ? 'bg-ink text-white'
+                      : 'bg-[#EEF1F0] text-ink hover:bg-mint/60'
+                  }`}
+                >
+                  {spd}x
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {SHOW_DEV_TOOLS && onDriftTest && isNav3D && (
+          <button
+            type="button"
+            onClick={onDriftTest}
+            className="flex min-h-[38px] items-center justify-center rounded-button bg-[#FFF3EB] px-3 text-xs font-bold text-[#8C4A1C]"
+          >
+            Drift 40 m
+          </button>
+        )}
+      </div>
 
       {/* Action Buttons: Back to building + End route */}
       <div className="flex items-center gap-2.5">

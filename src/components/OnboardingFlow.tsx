@@ -7,6 +7,7 @@ import {
   Footprints,
   Lock,
   MapPin,
+  ShieldAlert,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -434,6 +435,25 @@ export function OnboardingFlow() {
                   Sign In
                 </button>
               </p>
+
+              {import.meta.env.VITE_ENABLE_ADMIN === 'true' && (
+                <a
+                  href="#/admin"
+                  className="mt-4 flex w-full items-center justify-between gap-2 rounded-button border border-[#F3E2C7] bg-[#FFFBF2] px-3.5 py-2.5 text-xs transition-colors hover:bg-[#FEF3C7]"
+                >
+                  <span className="flex items-center gap-2 font-bold text-ink">
+                    <ShieldAlert
+                      size={15}
+                      strokeWidth={2}
+                      className="shrink-0 text-[#B45309]"
+                    />
+                    <span>University Staff Login (Map Editor)</span>
+                  </span>
+                  <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#92400E]">
+                    Staff Only
+                  </span>
+                </a>
+              )}
             </div>
           </div>
         ) : step === 'signup' ? (
@@ -726,6 +746,25 @@ export function OnboardingFlow() {
                   Create account
                 </button>
               </p>
+
+              {import.meta.env.VITE_ENABLE_ADMIN === 'true' && (
+                <a
+                  href="#/admin"
+                  className="mt-4 flex w-full items-center justify-between gap-2 rounded-button border border-[#F3E2C7] bg-[#FFFBF2] px-3.5 py-2.5 text-xs transition-colors hover:bg-[#FEF3C7]"
+                >
+                  <span className="flex items-center gap-2 font-bold text-ink">
+                    <ShieldAlert
+                      size={15}
+                      strokeWidth={2}
+                      className="shrink-0 text-[#B45309]"
+                    />
+                    <span>University Staff Login (Map Editor)</span>
+                  </span>
+                  <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#92400E]">
+                    Staff Only
+                  </span>
+                </a>
+              )}
             </div>
           </div>
         )}

@@ -60,6 +60,10 @@ export function createPastelMapStyle({
       type: 'geojson',
       data: { type: 'FeatureCollection', features: [] },
     },
+    'indoor-route-3d': {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    },
   };
 
   if (contextGeoJSON) {
@@ -784,6 +788,18 @@ export function createPastelMapStyle({
         'line-color': '#059669',
         'line-width': 3.5,
         'line-dasharray': [1.6, 1.2],
+      },
+    },
+    {
+      id: 'indoor-route-3d',
+      type: 'fill-extrusion',
+      source: 'indoor-route-3d',
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-extrusion-color': '#10B981',
+        'fill-extrusion-base': ['coalesce', ['get', 'baseM'], 0.3],
+        'fill-extrusion-height': ['coalesce', ['get', 'topM'], 0.55],
+        'fill-extrusion-opacity': 0.98,
       },
     }
   );

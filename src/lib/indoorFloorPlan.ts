@@ -17,6 +17,7 @@ export interface IndoorRoom {
   shortLabel: string;
   floor: string;
   kind: 'room' | 'elevator' | 'stairs' | 'corridor';
+  side: 'left' | 'right';
   polygon: LngLat[];
   center: LngLat;
   doorCoord: LngLat;
@@ -60,6 +61,8 @@ export interface TurnByTurnPlan {
   totalMeters: number;
   totalMinutes: number;
   floorBadge: string;
+  destinationCoord: LngLat;
+  destinationSide: 'left' | 'right' | null;
   steps: RouteStep[];
   indoorCoords: LngLat[];
 }
@@ -281,12 +284,19 @@ export function generateIndoorFloorPlan(
     origin
   );
 
+  // When walking from corridorStart -> corridorEnd:
+  // If entranceAtLowU (+u direction), +v is LEFT and -v is RIGHT.
+  // If !entranceAtLowU (-u direction), +v is RIGHT and -v is LEFT.
+  const topSide: 'left' | 'right' = entranceAtLowU ? 'left' : 'right';
+  const botSide: 'left' | 'right' = entranceAtLowU ? 'right' : 'left';
+
   const elevator: IndoorRoom = {
     id: `${building.id}-${floorKey}-elevator`,
     name: 'Elevator',
     shortLabel: 'Lift',
     floor: floorKey,
     kind: 'elevator',
+    side: topSide,
     polygon: elevPoly,
     center: fromLocal(
       rotate([coreCenterU, (vMid + corridorHalfW + vEnd) / 2], bestAngle),
@@ -306,6 +316,7 @@ export function generateIndoorFloorPlan(
     shortLabel: 'Stairs',
     floor: floorKey,
     kind: 'stairs',
+    side: botSide,
     polygon: stairsPoly,
     center: fromLocal(
       rotate([coreCenterU, (vStart + vMid - corridorHalfW) / 2], bestAngle),
@@ -341,7 +352,8 @@ export function generateIndoorFloorPlan(
     v0: number,
     v1: number,
     doorV: number,
-    sideTag: string
+    sideTag: string,
+    side: 'left' | 'right'
   ) => {
     if (list.length === 0) return;
     const availU = Math.max(2, roomsU1 - roomsU0);
@@ -359,6 +371,7 @@ export function generateIndoorFloorPlan(
         shortLabel: shortenLabel(name),
         floor: floorKey,
         kind: 'room',
+        side,
         polygon: makeRect(rU0, rU1, v0, v1, bestAngle, origin),
         center: fromLocal(rotate([rCenterU, rCenterV], bestAngle), origin),
         doorCoord: fromLocal(rotate([rCenterU, doorV], bestAngle), origin),
@@ -373,14 +386,16 @@ export function generateIndoorFloorPlan(
     vMid + corridorHalfW + 0.25,
     vEnd,
     vMid + corridorHalfW,
-    'top'
+    'top',
+    topSide
   );
   buildRow(
     bottomRooms,
     vStart,
     vMid - corridorHalfW - 0.25,
     vMid - corridorHalfW,
-    'bot'
+    'bot',
+    botSide
   );
 
   const { floorIndex, baseM, topM } = getFloorElevationM(floorKey);
@@ -517,10 +532,11 @@ export function buildTurnByTurnPlan(params: {
   steps.push(...outdoor.steps);
 
   // 2. Enter building
+  const floorBadge = formatCompactFloorBadge(floorKey);
   steps.push({
     id: 'step-enter',
     icon: 'enter',
-    text: `Enter ${building.name}`,
+    text: `Enter ${building.name} (GF)`,
   });
 
   // 3. Build indoor corridor coords & steps
@@ -535,24 +551,46 @@ export function buildTurnByTurnPlan(params: {
     steps.push({
       id: 'step-vertical',
       icon: accessibleRoute ? 'elevator' : 'stairs',
-      text: `Take ${liftOrStairs} to ${formatFloorLabel(floorKey)}`,
+      text: `Take ${liftOrStairs} (${core.side} side) to ${formatFloorLabel(floorKey)}`,
     });
   }
 
+  let destinationCoord: LngLat = building.entrance;
+  let destinationSide: 'left' | 'right' | null = null;
+
   if (targetRoom) {
+    destinationCoord = targetRoom.center;
+    destinationSide = targetRoom.side;
     const prevPt = indoorCoords[indoorCoords.length - 1];
-    indoorCoords.push(targetRoom.corridorCoord, targetRoom.doorCoord, targetRoom.center);
-    const indoorLeg = extractPolylineSteps(
-      [prevPt, targetRoom.corridorCoord, targetRoom.doorCoord],
-      'in'
+    const corridorDist = distanceMeters(prevPt, targetRoom.corridorCoord);
+    const doorDist = distanceMeters(targetRoom.corridorCoord, targetRoom.center);
+    indoorCoords.push(
+      targetRoom.corridorCoord,
+      targetRoom.doorCoord,
+      targetRoom.center
     );
-    steps.push(...indoorLeg.steps);
-    indoorMeters += indoorLeg.totalM;
+    indoorMeters += corridorDist + doorDist;
+
+    if (corridorDist >= 2) {
+      const roundedCorr = Math.max(5, Math.round(corridorDist / 5) * 5);
+      steps.push({
+        id: 'step-in-corridor',
+        icon: 'straight',
+        text: `Walk along ${floorBadge} corridor for ${roundedCorr} m`,
+        meters: corridorDist,
+      });
+    }
+
+    steps.push({
+      id: 'step-in-turn',
+      icon: targetRoom.side,
+      text: `Turn ${targetRoom.side} into ${targetRoom.name} (${targetRoom.side} side of ${floorBadge})`,
+    });
   }
 
-  const destName = targetRoomName
-    ? `${targetRoomName} (${formatCompactFloorBadge(floorKey)})`
-    : `${building.name} (${formatCompactFloorBadge(floorKey)})`;
+  const destName = targetRoom
+    ? `${targetRoom.name} — ${floorBadge} (${targetRoom.side} side)`
+    : `${building.name} (${floorBadge})`;
 
   steps.push({
     id: 'step-arrive-main',
@@ -595,8 +633,94 @@ export function buildTurnByTurnPlan(params: {
   return {
     totalMeters,
     totalMinutes,
-    floorBadge: formatCompactFloorBadge(floorKey),
+    floorBadge,
+    destinationCoord,
+    destinationSide,
     steps,
     indoorCoords,
   };
+}
+
+/**
+ * Extend an outdoor Dijkstra RouteResult so its polyline, segments, distance,
+ * and destination pin go all the way inside the building to the exact target room.
+ */
+export function extendRouteWithIndoor(params: {
+  outdoorRoute: RouteResult;
+  building: Building;
+  floorKey: string;
+  targetRoomName: string | null;
+  accessibleRoute: boolean;
+}): RouteResult {
+  const { outdoorRoute, building, floorKey, targetRoomName, accessibleRoute } =
+    params;
+  const plan = buildTurnByTurnPlan({
+    route: outdoorRoute,
+    building,
+    floorKey,
+    targetRoomName,
+    accessibleRoute,
+  });
+
+  const coords = [...outdoorRoute.coords];
+  const segments = [...outdoorRoute.segments];
+  let addedM = 0;
+
+  for (let i = 0; i < plan.indoorCoords.length; i++) {
+    const pt = plan.indoorCoords[i];
+    const prev = coords[coords.length - 1];
+    if (prev && distanceMeters(prev, pt) < 0.3) continue;
+    if (prev) {
+      addedM += distanceMeters(prev, pt);
+      segments.push({ coords: [prev, pt], manual: false });
+    }
+    coords.push(pt);
+  }
+
+  const totalMeters = Math.round(outdoorRoute.meters + addedM);
+  return {
+    ...outdoorRoute,
+    coords,
+    segments,
+    meters: totalMeters,
+    minutes: Math.max(1, Math.ceil(totalMeters / 80)),
+    destinationEntrance: plan.destinationCoord,
+  };
+}
+
+/**
+ * Build a 3D-extrudable ribbon polygon GeoJSON along `coords` at elevation `baseM`
+ * so indoor routes float cleanly on top of Floor 1, 2, 3, etc. in 3D cutaway mode.
+ */
+export function buildIndoorRibbonGeoJSON(
+  coords: LngLat[],
+  baseM: number,
+  halfWidthM = 0.55
+): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = [];
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1];
+    const b = coords[i];
+    const [dx, dy] = toLocal(b, a);
+    const len = Math.hypot(dx, dy);
+    if (len < 0.25) continue;
+    const nx = (-dy / len) * halfWidthM;
+    const ny = (dx / len) * halfWidthM;
+    const p1 = fromLocal([nx, ny], a);
+    const p2 = fromLocal([dx + nx, dy + ny], a);
+    const p3 = fromLocal([dx - nx, dy - ny], a);
+    const p4 = fromLocal([-nx, -ny], a);
+    features.push({
+      type: 'Feature',
+      properties: {
+        baseM: baseM + 0.04,
+        topM: baseM + 0.24,
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [[p1, p2, p3, p4, p1]],
+      },
+    });
+  }
+  return { type: 'FeatureCollection', features };
 }
